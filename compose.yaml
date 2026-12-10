@@ -11,8 +11,10 @@ services:
     # (Con network_mode: host la sezione "ports" non serve.)
     network_mode: host
     environment:
-      PUID: 1000          # sul Pi: id -u
-      PGID: 1000          # sul Pi: id -g
+      # Letti dal file .env accanto a questo compose (escluso da git); 1000 se manca.
+      # Crealo sul Pi con:  printf 'PUID=%s\nPGID=%s\n' "$(id -u)" "$(id -g)" > .env
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
       UMASK: "022"
       TZ: "Europe/Rome"
     volumes:

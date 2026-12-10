@@ -25,11 +25,14 @@ Via SSH sul Pi:
 ```bash
 uname -m                 # deve rispondere aarch64 (sistema a 64 bit)
 docker compose version   # deve rispondere con una versione
-id -u; id -g             # di solito 1000 e 1000: se diversi, correggi PUID/PGID in compose.yaml
 
 git clone https://github.com/valdi-lab/PlexAniBridge ~/PlexAniBridge
 mkdir -p ~/PlexAniBridge/data
 cp ~/PlexAniBridge/config.yaml ~/PlexAniBridge/data/config.yaml
+
+# utente e gruppo con cui gira AniBridge (scritti in .env, escluso da git)
+printf 'PUID=%s\nPGID=%s\n' "$(id -u)" "$(id -g)" > ~/PlexAniBridge/.env
+cat ~/PlexAniBridge/.env
 ```
 
 Se Docker non c'è: guida ufficiale per Ubuntu [docs.docker.com/engine/install/ubuntu](https://docs.docker.com/engine/install/ubuntu/)
@@ -37,9 +40,9 @@ Se Docker non c'è: guida ufficiale per Ubuntu [docs.docker.com/engine/install/u
 Se il repository è privato, il Pi deve potervi accedere; in alternativa copia i file a mano
 (`compose.yaml` in `~/PlexAniBridge/`, `config.yaml` in `~/PlexAniBridge/data/`).
 
-**I token vanno solo in `~/PlexAniBridge/data/config.yaml`.** La cartella `data/` è esclusa da git
-(`.gitignore`), quindi token, database e backup di AniBridge non finiscono mai nel repository.
-Per aggiornare i file del repository sul Pi basta `git pull` (la tua `data/config.yaml` non viene toccata).
+**I token vanno solo in `~/PlexAniBridge/data/config.yaml`.** La cartella `data/` e il file `.env`
+sono esclusi da git (`.gitignore`), quindi token, database, backup e impostazioni locali non finiscono mai
+nel repository. Per aggiornare i file del repository sul Pi basta `git pull` (`data/` e `.env` non vengono toccati).
 
 ## 3. Token Plex
 In Plex Web apri un qualsiasi episodio → **⋯ → Get Info (Ottieni info) → View XML**.

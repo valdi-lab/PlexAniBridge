@@ -1,2 +1,5 @@
 # Dati di AniBridge sul Pi: config.yaml con i token, database, backup, log
 data/
+
+# Impostazioni locali del Pi per Docker Compose (PUID/PGID)
+.env
