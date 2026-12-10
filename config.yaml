@@ -1,5 +1,6 @@
 # AniBridge: Plex -> MyAnimeList
-# Va in ~/anibridge/data/config.yaml sul Pi.
+# MODELLO: qui niente token. Sul Pi copialo in ~/anibridge/data/config.yaml e compila quella copia
+# (data/ è esclusa da git, vedi README.md).
 # Documentazione: https://anibridge.eliasbenb.dev/configuration/
 
 global_config:

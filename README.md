@@ -5,11 +5,12 @@ I metadati di Plex restano quelli di sempre (agente Plex Series, ordinamento TMD
 
 File del repository:
 
-| File | Dove va sul Pi |
+| File | A cosa serve |
 |---|---|
-| `compose.yaml` | `~/anibridge/compose.yaml` |
-| `config.yaml` | modello: la copia da compilare va in `~/anibridge/data/config.yaml` |
-| `mal-token.ps1` | resta sul PC Windows (serve solo per creare il token MAL) |
+| [`compose.yaml`](compose.yaml) | avvia AniBridge con Docker sul Pi (dopo il `git clone` è già in `~/anibridge/`) |
+| [`config.yaml`](config.yaml) | **modello** di configurazione: sul Pi lo copi in `~/anibridge/data/config.yaml` e compili quella copia |
+| [`mal-token.ps1`](mal-token.ps1) | si lancia sul PC Windows, dalla cartella del repository, per creare il token MAL |
+| [`.gitignore`](.gitignore) | esclude `data/` (token, database, backup di AniBridge) dal repository |
 
 ---
 
@@ -63,7 +64,7 @@ Funziona, ma ti fidi di loro.
    - Homepage URL: quella che vuoi (es. il tuo profilo MAL); uso non commerciale, hobbyist
 2. Copia il **Client ID**. Se la pagina mostra anche un **Client Secret**, il tipo di app non va bene
    per AniBridge: ricreala con un altro tipo senza secret, oppure usa la strada A.
-3. Sul PC, nella cartella dello script:
+3. Sul PC, da PowerShell nella cartella del repository:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\mal-token.ps1 -ClientId IL_TUO_CLIENT_ID
    ```
@@ -79,7 +80,8 @@ Funziona, ma ti fidi di loro.
 > `MAL API request unauthorized (401)`: in quel caso rigenera il token e riavvia.
 
 ## 5. Primo avvio in prova (dry run)
-`config.yaml` parte con `dry_run: true`: AniBridge **non modifica MAL**, scrive solo cosa farebbe.
+`data/config.yaml` (copiato dal modello) parte con `dry_run: true`: AniBridge **non modifica MAL**,
+scrive solo cosa farebbe.
 
 ```bash
 cd ~/anibridge
@@ -136,9 +138,11 @@ e su MAL. Se il webhook dovesse perdere un evento, il giro completo ogni 24 h lo
 
 ### Comandi utili
 ```bash
+cd ~/anibridge
 docker compose logs -f            # log in diretta
-docker compose restart            # dopo aver modificato config.yaml
+docker compose restart            # dopo aver modificato data/config.yaml
 docker compose pull && docker compose up -d   # aggiornare AniBridge
+git pull                          # aggiornare i file di questo repository (data/ non viene toccata)
 ```
 
 Documentazione: [anibridge.eliasbenb.dev](https://anibridge.eliasbenb.dev/)

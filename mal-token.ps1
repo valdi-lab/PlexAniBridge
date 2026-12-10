@@ -6,7 +6,7 @@
     - App Type: other   (nessun client secret: AniBridge invia solo il client_id)
     - App Redirect URL: http://localhost/
 
-  Uso (da PowerShell, nella cartella dello script):
+  Uso (da PowerShell, nella cartella del repository):
     powershell -ExecutionPolicy Bypass -File .\mal-token.ps1 -ClientId IL_TUO_CLIENT_ID
 #>
 param(

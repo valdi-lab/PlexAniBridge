@@ -1,5 +1,5 @@
 # AniBridge su Raspberry Pi 5 (arm64)
-# Va in ~/anibridge/compose.yaml sul Pi. La configurazione va in ~/anibridge/data/config.yaml
+# Sul Pi: dopo il git clone è già in ~/anibridge/ (vedi README.md). I token vanno in ~/anibridge/data/config.yaml
 # Avvio:  docker compose up -d      Log:  docker compose logs -f
 
 services:
