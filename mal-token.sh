@@ -7,7 +7,7 @@
 #   - App Type: other   (nessun client secret: AniBridge invia solo il client_id)
 #   - App Redirect URL: http://localhost/
 #
-# Uso:  bash ~/anibridge/mal-token.sh IL_TUO_CLIENT_ID
+# Uso:  bash ~/PlexAniBridge/mal-token.sh IL_TUO_CLIENT_ID
 # Per rinnovare il token (scade dopo circa un mese) basta rilanciarlo.
 
 set -euo pipefail

@@ -7,8 +7,8 @@ File del repository:
 
 | File | A cosa serve |
 |---|---|
-| [`compose.yaml`](compose.yaml) | avvia AniBridge con Docker sul Pi (dopo il `git clone` è già in `~/anibridge/`) |
-| [`config.yaml`](config.yaml) | **modello** di configurazione: sul Pi lo copi in `~/anibridge/data/config.yaml` e compili quella copia |
+| [`compose.yaml`](compose.yaml) | avvia AniBridge con Docker sul Pi (dopo il `git clone` è già in `~/PlexAniBridge/`) |
+| [`config.yaml`](config.yaml) | **modello** di configurazione: sul Pi lo copi in `~/PlexAniBridge/data/config.yaml` e compili quella copia |
 | [`mal-token.sh`](mal-token.sh) | si lancia sul Pi (anche via SSH): crea il token MAL e lo scrive da solo in `data/config.yaml` |
 | [`mal-token.ps1`](mal-token.ps1) | alternativa per il PC Windows: crea il token MAL e lo copia negli appunti |
 | [`.gitignore`](.gitignore) | esclude `data/` (token, database, backup di AniBridge) dal repository |
@@ -27,17 +27,17 @@ uname -m                 # deve rispondere aarch64 (sistema a 64 bit)
 docker compose version   # deve rispondere con una versione
 id -u; id -g             # di solito 1000 e 1000: se diversi, correggi PUID/PGID in compose.yaml
 
-git clone https://github.com/valdi-lab/PlexAniBridge ~/anibridge
-mkdir -p ~/anibridge/data
-cp ~/anibridge/config.yaml ~/anibridge/data/config.yaml
+git clone https://github.com/valdi-lab/PlexAniBridge ~/PlexAniBridge
+mkdir -p ~/PlexAniBridge/data
+cp ~/PlexAniBridge/config.yaml ~/PlexAniBridge/data/config.yaml
 ```
 
 Se Docker non c'è: guida ufficiale per Ubuntu [docs.docker.com/engine/install/ubuntu](https://docs.docker.com/engine/install/ubuntu/)
 (vale per Ubuntu 24.04 su Raspberry Pi, architettura arm64). Se manca git: `sudo apt install git`.
 Se il repository è privato, il Pi deve potervi accedere; in alternativa copia i file a mano
-(`compose.yaml` in `~/anibridge/`, `config.yaml` in `~/anibridge/data/`).
+(`compose.yaml` in `~/PlexAniBridge/`, `config.yaml` in `~/PlexAniBridge/data/`).
 
-**I token vanno solo in `~/anibridge/data/config.yaml`.** La cartella `data/` è esclusa da git
+**I token vanno solo in `~/PlexAniBridge/data/config.yaml`.** La cartella `data/` è esclusa da git
 (`.gitignore`), quindi token, database e backup di AniBridge non finiscono mai nel repository.
 Per aggiornare i file del repository sul Pi basta `git pull` (la tua `data/config.yaml` non viene toccata).
 
@@ -67,7 +67,7 @@ Funziona, ma ti fidi di loro.
    per AniBridge: ricreala con un altro tipo senza secret, oppure usa la strada A.
 3. **Sul Pi** (consigliato), via SSH:
    ```bash
-   bash ~/anibridge/mal-token.sh IL_TUO_CLIENT_ID
+   bash ~/PlexAniBridge/mal-token.sh IL_TUO_CLIENT_ID
    ```
    Lo script stampa un link: aprilo nel browser del PC o del telefono, accedi a MAL e premi *Allow*.
    Il browser finisce su `http://localhost/?code=...` con un errore (è normale): copia l'indirizzo completo,
@@ -87,7 +87,7 @@ Funziona, ma ti fidi di loro.
 > ma nel codice del provider MAL (v0.2.3) non ho trovato punti in cui il token rinnovato venga salvato
 > in `data/config.yaml`: sembra restare solo in memoria. Quindi, se il container si riavvia (riavvio del Pi,
 > aggiornamento) più di un mese dopo aver creato il token, probabilmente nei log vedrai
-> `MAL API request unauthorized (401)`: in quel caso rilancia `bash ~/anibridge/mal-token.sh IL_TUO_CLIENT_ID`,
+> `MAL API request unauthorized (401)`: in quel caso rilancia `bash ~/PlexAniBridge/mal-token.sh IL_TUO_CLIENT_ID`,
 > che aggiorna il token e riavvia AniBridge.
 
 ## 5. Primo avvio in prova (dry run)
@@ -95,7 +95,7 @@ Funziona, ma ti fidi di loro.
 scrive solo cosa farebbe.
 
 ```bash
-cd ~/anibridge
+cd ~/PlexAniBridge
 docker compose up -d
 docker compose logs -f
 ```
@@ -149,7 +149,7 @@ e su MAL. Se il webhook dovesse perdere un evento, il giro completo ogni 24 h lo
 
 ### Comandi utili
 ```bash
-cd ~/anibridge
+cd ~/PlexAniBridge
 docker compose logs -f            # log in diretta
 docker compose restart            # dopo aver modificato data/config.yaml
 docker compose pull && docker compose up -d   # aggiornare AniBridge
