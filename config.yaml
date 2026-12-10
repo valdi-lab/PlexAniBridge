@@ -18,9 +18,26 @@ global_config:
   destructive_sync: false   # non cancella mai voci da MAL
   empty_sync: false         # non aggiunge voci "plan to watch" per anime non visti
   sync_rules:
-    # prevent_regressions: non abbassa mai episodi visti, stato, rewatch o date già su MAL
     # disable_user_rating_and_review: non tocca voto e recensione
-    templates: [disable_user_rating_and_review, prevent_regressions]
+    # prevent_regressions: non abbassa mai episodi visti, stato o rewatch già su MAL
+    # disable_dropped_and_paused: non mette mai in pausa o droppato da solo (tiene lo stato attuale)
+    templates: [disable_user_rating_and_review, prevent_regressions, disable_dropped_and_paused]
+    # Rewatch disattivati: il contatore di visioni di Plex non è affidabile
+    repeats: false
+    status:
+      # Se hai iniziato una serie in "plan to watch" (o non in lista) la mette in "watching"
+      - name: Plan to watch diventa watching se hai iniziato
+        if: computed.status in ("dropped", "paused") and current.status in (None, "planning")
+        set: ListStatus.CURRENT
+    # Date: quelle già presenti su MAL non vengono mai toccate; quelle vuote le riempie AniBridge
+    started_at:
+      - name: Tieni la data gia' presente su MAL
+        if: current.started_at is not None
+        set: current.started_at
+    finished_at:
+      - name: Tieni la data gia' presente su MAL
+        if: current.finished_at is not None
+        set: current.finished_at
 
   backup_retention_days: 30  # AniBridge salva copie della lista MAL prima di modificarla
 
@@ -33,7 +50,7 @@ global_config:
       url: "http://localhost:32400"
       token: "INCOLLA_QUI_IL_TOKEN_PLEX"
       # Nome esatto della/e libreria/e anime in Plex (così le serie non anime vengono ignorate)
-      sections: ["Anime"]
+      sections: ["Anime TV"]
       # Abbina solo con l'ordinamento episodi impostato in Plex (per te: TMDB)
       strict: true
       # Solo se guardi con un profilo Plex Home diverso dal proprietario
