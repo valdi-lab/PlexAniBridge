@@ -3,12 +3,12 @@
 Ogni episodio anime che finisci su Plex (da telefono, TV o web) aggiorna la tua lista MAL.
 I metadati di Plex restano quelli di sempre (agente Plex Series, ordinamento TMDB).
 
-File in questa cartella:
+File del repository:
 
 | File | Dove va sul Pi |
 |---|---|
 | `compose.yaml` | `~/anibridge/compose.yaml` |
-| `config.yaml` | `~/anibridge/data/config.yaml` |
+| `config.yaml` | modello: la copia da compilare va in `~/anibridge/data/config.yaml` |
 | `mal-token.ps1` | resta sul PC Windows (serve solo per creare il token MAL) |
 
 ---
@@ -24,21 +24,28 @@ Via SSH sul Pi:
 uname -m                 # deve rispondere aarch64 (sistema a 64 bit)
 docker compose version   # deve rispondere con una versione
 id -u; id -g             # di solito 1000 e 1000: se diversi, correggi PUID/PGID in compose.yaml
+
+git clone https://github.com/valdi-lab/PlexAniBridge ~/anibridge
 mkdir -p ~/anibridge/data
+cp ~/anibridge/config.yaml ~/anibridge/data/config.yaml
 ```
 
 Se Docker non c'è: guida ufficiale [docs.docker.com/engine/install/debian](https://docs.docker.com/engine/install/debian/)
-(Raspberry Pi OS a 64 bit è basato su Debian).
+(Raspberry Pi OS a 64 bit è basato su Debian). Se manca git: `sudo apt install git`.
+Se il repository è privato, il Pi deve potervi accedere; in alternativa copia i file a mano
+(`compose.yaml` in `~/anibridge/`, `config.yaml` in `~/anibridge/data/`).
 
-Copia `compose.yaml` in `~/anibridge/` e `config.yaml` in `~/anibridge/data/`.
+**I token vanno solo in `~/anibridge/data/config.yaml`.** La cartella `data/` è esclusa da git
+(`.gitignore`), quindi token, database e backup di AniBridge non finiscono mai nel repository.
+Per aggiornare i file del repository sul Pi basta `git pull` (la tua `data/config.yaml` non viene toccata).
 
 ## 3. Token Plex
 In Plex Web apri un qualsiasi episodio → **⋯ → Get Info (Ottieni info) → View XML**.
-Nell'indirizzo della pagina che si apre c'è `X-Plex-Token=...`: copia il valore e incollalo in `config.yaml`
+Nell'indirizzo della pagina che si apre c'è `X-Plex-Token=...`: copia il valore e incollalo in `data/config.yaml`
 al posto di `INCOLLA_QUI_IL_TOKEN_PLEX`.
 (Guida ufficiale: [support.plex.tv – Finding an authentication token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/))
 
-In `config.yaml` metti anche in `sections` il nome esatto della tua libreria anime
+In `data/config.yaml` metti anche in `sections` il nome esatto della tua libreria anime
 (se hai anche una libreria di film anime, aggiungila: `sections: ["Anime", "Film anime"]`).
 
 ## 4. Token MyAnimeList
@@ -62,12 +69,12 @@ Funziona, ma ti fidi di loro.
    ```
    Si apre MAL, autorizzi, copi (Ctrl+C) l'indirizzo della pagina di ritorno e premi Invio:
    il refresh token finisce negli appunti.
-4. In `config.yaml` incolla il token al posto di `INCOLLA_QUI_IL_REFRESH_TOKEN_MAL`
+4. In `data/config.yaml` incolla il token al posto di `INCOLLA_QUI_IL_REFRESH_TOKEN_MAL`
    e togli il `#` da `client_id:` mettendo il tuo Client ID.
 
 > ⚠️ **Scadenza**: per MAL un refresh token dura **un mese**. AniBridge lo rinnova mentre gira,
 > ma nel codice del provider MAL (v0.2.3) non ho trovato punti in cui il token rinnovato venga salvato
-> in `config.yaml`: sembra restare solo in memoria. Quindi, se il container si riavvia (riavvio del Pi,
+> in `data/config.yaml`: sembra restare solo in memoria. Quindi, se il container si riavvia (riavvio del Pi,
 > aggiornamento) più di un mese dopo aver creato il token, probabilmente nei log vedrai
 > `MAL API request unauthorized (401)`: in quel caso rigenera il token e riavvia.
 
@@ -92,7 +99,7 @@ Se una serie risulta "not found" o abbinata male: o manca negli abbinamenti dell
 o quella serie in Plex ha un ordinamento episodi diverso da TMDB (Modifica → Avanzate).
 
 ## 6. Attivazione
-Quando i risultati ti convincono: in `config.yaml` metti `dry_run: false`, poi
+Quando i risultati ti convincono: in `data/config.yaml` metti `dry_run: false`, poi
 
 ```bash
 docker compose restart
@@ -117,7 +124,7 @@ http://localhost:4848/webhook/plex
 
 `localhost` va bene perché Plex e AniBridge girano sullo stesso Pi e AniBridge usa la rete dell'host.
 **Eccezione:** se Plex gira in Docker con rete *bridge* (non `host`), usa invece `http://IP-DEL-PI:4848/webhook/plex`
-e in `config.yaml` metti `url: "http://IP-DEL-PI:32400"`.
+e in `data/config.yaml` metti `url: "http://IP-DEL-PI:32400"`.
 
 Se i webhook non arrivano, controlla che in Impostazioni server → Rete l'opzione Webhooks sia attiva.
 

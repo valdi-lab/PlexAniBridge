@@ -66,6 +66,6 @@ if (-not $response.refresh_token) { throw "MAL non ha restituito un refresh toke
 Set-Clipboard -Value $response.refresh_token
 Write-Host ""
 Write-Host "Fatto: il refresh token e' negli appunti (non lo stampo a schermo)."
-Write-Host "Incollalo in config.yaml al posto di INCOLLA_QUI_IL_REFRESH_TOKEN_MAL"
+Write-Host "Incollalo in data/config.yaml sul Pi al posto di INCOLLA_QUI_IL_REFRESH_TOKEN_MAL"
 Write-Host "e aggiungi anche   client_id: `"$ClientId`"   sotto mal:"
 Write-Host "Scade dopo circa un mese (vedi README.md)."
