@@ -1,0 +1,137 @@
+# AniBridge su Raspberry Pi 5: Plex → MyAnimeList
+
+Ogni episodio anime che finisci su Plex (da telefono, TV o web) aggiorna la tua lista MAL.
+I metadati di Plex restano quelli di sempre (agente Plex Series, ordinamento TMDB).
+
+File in questa cartella:
+
+| File | Dove va sul Pi |
+|---|---|
+| `compose.yaml` | `~/anibridge/compose.yaml` |
+| `config.yaml` | `~/anibridge/data/config.yaml` |
+| `mal-token.ps1` | resta sul PC Windows (serve solo per creare il token MAL) |
+
+---
+
+## 1. Backup della lista MAL
+Prima di tutto: [myanimelist.net/panel.php?go=export](https://myanimelist.net/panel.php?go=export) → Export anime list.
+Se qualcosa va storto, da lì puoi reimportarla. (Anche AniBridge salva copie della lista, ma una tua in più non guasta.)
+
+## 2. Prepara il Pi
+Via SSH sul Pi:
+
+```bash
+uname -m                 # deve rispondere aarch64 (sistema a 64 bit)
+docker compose version   # deve rispondere con una versione
+id -u; id -g             # di solito 1000 e 1000: se diversi, correggi PUID/PGID in compose.yaml
+mkdir -p ~/anibridge/data
+```
+
+Se Docker non c'è: guida ufficiale [docs.docker.com/engine/install/debian](https://docs.docker.com/engine/install/debian/)
+(Raspberry Pi OS a 64 bit è basato su Debian).
+
+Copia `compose.yaml` in `~/anibridge/` e `config.yaml` in `~/anibridge/data/`.
+
+## 3. Token Plex
+In Plex Web apri un qualsiasi episodio → **⋯ → Get Info (Ottieni info) → View XML**.
+Nell'indirizzo della pagina che si apre c'è `X-Plex-Token=...`: copia il valore e incollalo in `config.yaml`
+al posto di `INCOLLA_QUI_IL_TOKEN_PLEX`.
+(Guida ufficiale: [support.plex.tv – Finding an authentication token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/))
+
+In `config.yaml` metti anche in `sections` il nome esatto della tua libreria anime
+(se hai anche una libreria di film anime, aggiungila: `sections: ["Anime", "Film anime"]`).
+
+## 4. Token MyAnimeList
+Due strade, scegline una.
+
+**A. Semplice** – Il pulsante *Generate a MAL API token* nella pagina
+[anibridge.eliasbenb.dev/providers/list/mal](https://anibridge.eliasbenb.dev/providers/list/mal/).
+Usa il client ID del progetto AniBridge e fa passare il codice di autorizzazione dal loro server.
+Funziona, ma ti fidi di loro.
+
+**B. Con la tua app MAL (consigliata)** – Nessun server di terzi.
+1. Su [myanimelist.net/apiconfig](https://myanimelist.net/apiconfig) → *Create ID*:
+   - App Type: **other** (serve un'app senza client secret, perché AniBridge invia solo il client ID)
+   - App Redirect URL: `http://localhost/`
+   - Homepage URL: quella che vuoi (es. il tuo profilo MAL); uso non commerciale, hobbyist
+2. Copia il **Client ID**. Se la pagina mostra anche un **Client Secret**, il tipo di app non va bene
+   per AniBridge: ricreala con un altro tipo senza secret, oppure usa la strada A.
+3. Sul PC, nella cartella dello script:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\mal-token.ps1 -ClientId IL_TUO_CLIENT_ID
+   ```
+   Si apre MAL, autorizzi, copi (Ctrl+C) l'indirizzo della pagina di ritorno e premi Invio:
+   il refresh token finisce negli appunti.
+4. In `config.yaml` incolla il token al posto di `INCOLLA_QUI_IL_REFRESH_TOKEN_MAL`
+   e togli il `#` da `client_id:` mettendo il tuo Client ID.
+
+> ⚠️ **Scadenza**: per MAL un refresh token dura **un mese**. AniBridge lo rinnova mentre gira,
+> ma nel codice del provider MAL (v0.2.3) non ho trovato punti in cui il token rinnovato venga salvato
+> in `config.yaml`: sembra restare solo in memoria. Quindi, se il container si riavvia (riavvio del Pi,
+> aggiornamento) più di un mese dopo aver creato il token, probabilmente nei log vedrai
+> `MAL API request unauthorized (401)`: in quel caso rigenera il token e riavvia.
+
+## 5. Primo avvio in prova (dry run)
+`config.yaml` parte con `dry_run: true`: AniBridge **non modifica MAL**, scrive solo cosa farebbe.
+
+```bash
+cd ~/anibridge
+docker compose up -d
+docker compose logs -f
+```
+
+L'interfaccia web è su `http://IP-DEL-PI:4848` (pagina *Timeline* per vedere cosa ha abbinato).
+
+Controlla nei log/Timeline almeno queste serie:
+- una con **una sola stagione**;
+- una con **più stagioni**;
+- una che su MAL è **divisa in più voci** (es. due "cour") mentre su TMDB è una stagione unica.
+
+Se una serie risulta "not found" o abbinata male: o manca negli abbinamenti della comunità
+(si possono aggiungere [abbinamenti personalizzati](https://anibridge.eliasbenb.dev/mappings/custom-mappings/)),
+o quella serie in Plex ha un ordinamento episodi diverso da TMDB (Modifica → Avanzate).
+
+## 6. Attivazione
+Quando i risultati ti convincono: in `config.yaml` metti `dry_run: false`, poi
+
+```bash
+docker compose restart
+```
+
+> ⚠️ **Il primo giro vero recupera tutto lo storico**: con `periodic` attivo, AniBridge porta su MAL
+> **tutto ciò che risulta visto** nella libreria anime di Plex (anche anni fa): può creare voci nuove,
+> alzare gli episodi visti e impostare date. È proprio quello che il dry run ti mostra: guardalo con attenzione.
+> Con `prevent_regressions` non abbassa mai episodi visti, stato o date già presenti su MAL;
+> con `destructive_sync: false` non cancella nulla.
+>
+> Se invece vuoi solo il comportamento "alla MAL-Sync" (aggiorna quando guardi, d'ora in poi), puoi provare
+> `scan_modes: [webhook]`. Non è verificato che un webhook aggiorni solo la serie appena vista: controllalo
+> prima in dry run.
+
+## 7. Webhook Plex (aggiornamento istantaneo)
+Plex Web → **Impostazioni → (account) Webhooks → Aggiungi webhook**:
+
+```
+http://localhost:4848/webhook/plex
+```
+
+`localhost` va bene perché Plex e AniBridge girano sullo stesso Pi e AniBridge usa la rete dell'host.
+**Eccezione:** se Plex gira in Docker con rete *bridge* (non `host`), usa invece `http://IP-DEL-PI:4848/webhook/plex`
+e in `config.yaml` metti `url: "http://IP-DEL-PI:32400"`.
+
+Se i webhook non arrivano, controlla che in Impostazioni server → Rete l'opzione Webhooks sia attiva.
+
+## 8. Prova finale
+Guarda un episodio dal **telefono** fino alla fine → entro pochi secondi deve comparire nei log
+e su MAL. Se il webhook dovesse perdere un evento, il giro completo ogni 24 h lo recupera.
+
+---
+
+### Comandi utili
+```bash
+docker compose logs -f            # log in diretta
+docker compose restart            # dopo aver modificato config.yaml
+docker compose pull && docker compose up -d   # aggiornare AniBridge
+```
+
+Documentazione: [anibridge.eliasbenb.dev](https://anibridge.eliasbenb.dev/)

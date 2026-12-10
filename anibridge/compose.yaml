@@ -1,0 +1,22 @@
+# AniBridge su Raspberry Pi 5 (arm64)
+# Va in ~/anibridge/compose.yaml sul Pi. La configurazione va in ~/anibridge/data/config.yaml
+# Avvio:  docker compose up -d      Log:  docker compose logs -f
+
+services:
+  anibridge:
+    image: ghcr.io/anibridge/anibridge:v2
+    container_name: anibridge
+    # Rete dell'host: AniBridge raggiunge Plex su localhost:32400 e Plex raggiunge
+    # AniBridge su localhost:4848, senza dipendere dall'IP del Pi.
+    # (Con network_mode: host la sezione "ports" non serve.)
+    network_mode: host
+    environment:
+      PUID: 1000          # sul Pi: id -u
+      PGID: 1000          # sul Pi: id -g
+      UMASK: "022"
+      TZ: "Europe/Rome"
+    volumes:
+      - ./data:/config
+    # healthcheck:
+    #   test: ["CMD", "wget", "-q", "--spider", "http://localhost:4848/livez"]
+    restart: unless-stopped

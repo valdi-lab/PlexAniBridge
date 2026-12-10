@@ -1,0 +1,48 @@
+# AniBridge: Plex -> MyAnimeList
+# Va in ~/anibridge/data/config.yaml sul Pi.
+# Documentazione: https://anibridge.eliasbenb.dev/configuration/
+
+global_config:
+  library_provider: plex
+  list_provider: mal
+
+  # Plex Pass: il webhook aggiorna MAL appena finisci un episodio (da qualsiasi app).
+  # "periodic" rifà un giro completo ogni 24 h per recuperare eventi persi.
+  # Con i webhook attivi la documentazione consiglia di togliere "poll".
+  scan_modes: [periodic, webhook]
+  scan_interval: 86400
+
+  # Protezioni per una lista MAL già esistente:
+  full_scan: false          # considera solo ciò che hai visto
+  destructive_sync: false   # non cancella mai voci da MAL
+  empty_sync: false         # non aggiunge voci "plan to watch" per anime non visti
+  sync_rules:
+    # prevent_regressions: non abbassa mai episodi visti, stato, rewatch o date già su MAL
+    # disable_user_rating_and_review: non tocca voto e recensione
+    templates: [disable_user_rating_and_review, prevent_regressions]
+
+  backup_retention_days: 30  # AniBridge salva copie della lista MAL prima di modificarla
+
+  # PRIMO AVVIO: con true non modifica MAL, scrive solo nei log cosa farebbe.
+  # Quando i log ti convincono, metti false e riavvia (docker compose restart).
+  dry_run: true
+
+  library_provider_config:
+    plex:
+      url: "http://localhost:32400"
+      token: "INCOLLA_QUI_IL_TOKEN_PLEX"
+      # Nome esatto della/e libreria/e anime in Plex (così le serie non anime vengono ignorate)
+      sections: ["Anime"]
+      # Abbina solo con l'ordinamento episodi impostato in Plex (per te: TMDB)
+      strict: true
+      # Solo se guardi con un profilo Plex Home diverso dal proprietario
+      # (in quel caso il token sopra deve essere quello del proprietario):
+      # home_user: "NomeProfilo"
+
+  list_provider_config:
+    mal:
+      token: "INCOLLA_QUI_IL_REFRESH_TOKEN_MAL"
+      # Solo se hai creato un'app tua su myanimelist.net/apiconfig (vedi README.md):
+      # client_id: "IL_TUO_CLIENT_ID"
+
+log_level: INFO
