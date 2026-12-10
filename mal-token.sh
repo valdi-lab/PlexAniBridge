@@ -8,7 +8,8 @@
 #   - App Redirect URL: http://localhost/
 #
 # Uso:  bash ~/PlexAniBridge/mal-token.sh IL_TUO_CLIENT_ID
-# Per rinnovare il token (scade dopo circa un mese) basta rilanciarlo.
+# Il token scade dopo un mese: per tenerlo sempre fresco c'e' mal-refresh.sh (da cron, vedi README.md).
+# Se e' gia' scaduto, basta rilanciare questo script.
 
 set -euo pipefail
 

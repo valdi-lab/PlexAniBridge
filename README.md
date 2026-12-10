@@ -11,6 +11,7 @@ File del repository:
 | [`config.yaml`](config.yaml) | **modello** di configurazione: sul Pi lo copi in `~/PlexAniBridge/data/config.yaml` e compili quella copia |
 | [`mal-token.sh`](mal-token.sh) | si lancia sul Pi (anche via SSH): crea il token MAL e lo scrive da solo in `data/config.yaml` |
 | [`mal-token.ps1`](mal-token.ps1) | alternativa per il PC Windows: crea il token MAL e lo copia negli appunti |
+| [`mal-refresh.sh`](mal-refresh.sh) | rinnova da solo il token MAL in `data/config.yaml`; si programma con cron ogni settimana |
 | [`.gitignore`](.gitignore) | esclude `data/` (token, database, backup di AniBridge) dal repository |
 
 ---
@@ -86,12 +87,32 @@ Funziona, ma ti fidi di loro.
 4. Solo se hai usato lo script per Windows: in `data/config.yaml` sul Pi incolla il token al posto di
    `INCOLLA_QUI_IL_REFRESH_TOKEN_MAL` e togli il `#` da `client_id:` mettendo il tuo Client ID.
 
-> ⚠️ **Scadenza**: per MAL un refresh token dura **un mese**. AniBridge lo rinnova mentre gira,
-> ma nel codice del provider MAL (v0.2.3) non ho trovato punti in cui il token rinnovato venga salvato
-> in `data/config.yaml`: sembra restare solo in memoria. Quindi, se il container si riavvia (riavvio del Pi,
-> aggiornamento) più di un mese dopo aver creato il token, probabilmente nei log vedrai
-> `MAL API request unauthorized (401)`: in quel caso rilancia `bash ~/PlexAniBridge/mal-token.sh IL_TUO_CLIENT_ID`,
-> che aggiorna il token e riavvia AniBridge.
+> ⚠️ **Scadenza**: per MAL un refresh token dura **un mese** dalla creazione, che lo usi o no
+> ([documentazione MAL](https://myanimelist.net/apiconfig/references/authorization)). AniBridge lo rinnova
+> mentre gira, ma il token nuovo resta solo in memoria: a ogni avvio rilegge quello di `data/config.yaml`.
+> Se quel token ha più di un mese, al primo riavvio (anche del Pi, o per un aggiornamento) nei log compare
+> `MAL token refresh failed` e MAL non si aggiorna più. Per evitarlo attiva il rinnovo automatico qui sotto.
+> Se è già successo: `bash ~/PlexAniBridge/mal-token.sh IL_TUO_CLIENT_ID` crea un token nuovo e riavvia AniBridge.
+
+### Rinnovo automatico del token MAL
+[`mal-refresh.sh`](mal-refresh.sh) chiede a MAL un token nuovo usando quello attuale e lo scrive in
+`data/config.yaml` (la versione precedente resta in `data/config.yaml.bak`). Non servono browser né riavvio:
+AniBridge legge il file solo all'avvio, e il token vecchio resta valido fino alla sua scadenza.
+
+Provalo una volta a mano:
+```bash
+bash ~/PlexAniBridge/mal-refresh.sh
+```
+Deve rispondere `Token MAL rinnovato in ...`. Poi programmalo con cron, con il tuo utente (non con `sudo`),
+ogni lunedì alle 4:17:
+```bash
+( crontab -l 2>/dev/null | grep -v mal-refresh.sh
+  echo '17 4 * * 1 bash "$HOME/PlexAniBridge/mal-refresh.sh" >> "$HOME/PlexAniBridge/data/mal-refresh.log" 2>&1' ) | crontab -
+crontab -l
+```
+`crontab -l` deve mostrare la riga con `mal-refresh.sh`. Puoi rilanciare il blocco quante volte vuoi: la riga
+non viene duplicata. L'esito dei rinnovi finisce in `data/mal-refresh.log` (`tail ~/PlexAniBridge/data/mal-refresh.log`).
+Se lì compare un errore e il token è ormai scaduto, rigeneralo con `mal-token.sh`.
 
 ## 5. Primo avvio in prova (dry run)
 `data/config.yaml` (copiato dal modello) parte con `dry_run: true`: AniBridge **non modifica MAL**,
@@ -157,6 +178,7 @@ docker compose logs -f            # log in diretta
 docker compose restart            # dopo aver modificato data/config.yaml
 docker compose pull && docker compose up -d   # aggiornare AniBridge
 git pull                          # aggiornare i file di questo repository (data/ non viene toccata)
+tail data/mal-refresh.log         # esito dei rinnovi automatici del token MAL
 ```
 
 Documentazione: [anibridge.eliasbenb.dev](https://anibridge.eliasbenb.dev/)
