@@ -9,7 +9,8 @@ File del repository:
 |---|---|
 | [`compose.yaml`](compose.yaml) | avvia AniBridge con Docker sul Pi (dopo il `git clone` è già in `~/anibridge/`) |
 | [`config.yaml`](config.yaml) | **modello** di configurazione: sul Pi lo copi in `~/anibridge/data/config.yaml` e compili quella copia |
-| [`mal-token.ps1`](mal-token.ps1) | si lancia sul PC Windows, dalla cartella del repository, per creare il token MAL |
+| [`mal-token.sh`](mal-token.sh) | si lancia sul Pi (anche via SSH): crea il token MAL e lo scrive da solo in `data/config.yaml` |
+| [`mal-token.ps1`](mal-token.ps1) | alternativa per il PC Windows: crea il token MAL e lo copia negli appunti |
 | [`.gitignore`](.gitignore) | esclude `data/` (token, database, backup di AniBridge) dal repository |
 
 ---
@@ -31,8 +32,8 @@ mkdir -p ~/anibridge/data
 cp ~/anibridge/config.yaml ~/anibridge/data/config.yaml
 ```
 
-Se Docker non c'è: guida ufficiale [docs.docker.com/engine/install/debian](https://docs.docker.com/engine/install/debian/)
-(Raspberry Pi OS a 64 bit è basato su Debian). Se manca git: `sudo apt install git`.
+Se Docker non c'è: guida ufficiale per Ubuntu [docs.docker.com/engine/install/ubuntu](https://docs.docker.com/engine/install/ubuntu/)
+(vale per Ubuntu 24.04 su Raspberry Pi, architettura arm64). Se manca git: `sudo apt install git`.
 Se il repository è privato, il Pi deve potervi accedere; in alternativa copia i file a mano
 (`compose.yaml` in `~/anibridge/`, `config.yaml` in `~/anibridge/data/`).
 
@@ -64,20 +65,30 @@ Funziona, ma ti fidi di loro.
    - Homepage URL: quella che vuoi (es. il tuo profilo MAL); uso non commerciale, hobbyist
 2. Copia il **Client ID**. Se la pagina mostra anche un **Client Secret**, il tipo di app non va bene
    per AniBridge: ricreala con un altro tipo senza secret, oppure usa la strada A.
-3. Sul PC, da PowerShell nella cartella del repository:
+3. **Sul Pi** (consigliato), via SSH:
+   ```bash
+   bash ~/anibridge/mal-token.sh IL_TUO_CLIENT_ID
+   ```
+   Lo script stampa un link: aprilo nel browser del PC o del telefono, accedi a MAL e premi *Allow*.
+   Il browser finisce su `http://localhost/?code=...` con un errore (è normale): copia l'indirizzo completo,
+   incollalo nel terminale e premi Invio. Lo script scrive token e Client ID in `data/config.yaml`
+   (tiene la versione precedente in `data/config.yaml.bak`) e ti propone di riavviare AniBridge.
+
+   **Oppure sul PC Windows**, da PowerShell nella cartella del repository:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\mal-token.ps1 -ClientId IL_TUO_CLIENT_ID
    ```
    Si apre MAL, autorizzi, copi (Ctrl+C) l'indirizzo della pagina di ritorno e premi Invio:
    il refresh token finisce negli appunti.
-4. In `data/config.yaml` incolla il token al posto di `INCOLLA_QUI_IL_REFRESH_TOKEN_MAL`
-   e togli il `#` da `client_id:` mettendo il tuo Client ID.
+4. Solo se hai usato lo script per Windows: in `data/config.yaml` sul Pi incolla il token al posto di
+   `INCOLLA_QUI_IL_REFRESH_TOKEN_MAL` e togli il `#` da `client_id:` mettendo il tuo Client ID.
 
 > ⚠️ **Scadenza**: per MAL un refresh token dura **un mese**. AniBridge lo rinnova mentre gira,
 > ma nel codice del provider MAL (v0.2.3) non ho trovato punti in cui il token rinnovato venga salvato
 > in `data/config.yaml`: sembra restare solo in memoria. Quindi, se il container si riavvia (riavvio del Pi,
 > aggiornamento) più di un mese dopo aver creato il token, probabilmente nei log vedrai
-> `MAL API request unauthorized (401)`: in quel caso rigenera il token e riavvia.
+> `MAL API request unauthorized (401)`: in quel caso rilancia `bash ~/anibridge/mal-token.sh IL_TUO_CLIENT_ID`,
+> che aggiorna il token e riavvia AniBridge.
 
 ## 5. Primo avvio in prova (dry run)
 `data/config.yaml` (copiato dal modello) parte con `dry_run: true`: AniBridge **non modifica MAL**,

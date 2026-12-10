@@ -1,0 +1,2 @@
+# Gli script per il Pi devono restare con fine riga Unix (LF), anche se modificati da Windows
+*.sh text eol=lf
